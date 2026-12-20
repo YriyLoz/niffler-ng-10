@@ -20,7 +20,7 @@ Hibernate 7 + Atomikos (XA), p6spy, Wiremock, Lombok.
 | `niffler-gateway` | API-шлюз для фронта: REST (+Swagger) і GraphQL; ходить у userdata/currency/spend | 8090 |
 | `niffler-userdata` | Профілі, друзі, інвайти; REST + SOAP (`/ws/userdata.wsdl`) + gRPC; Kafka consumer | 8089 (HTTP/SOAP), 8088 (gRPC) |
 | `niffler-spend` | Витрати й категорії, REST | 8093 |
-| `niffler-currency` | Курси валют, gRPC | 8091 (HTTP), 8092 (gRPC) |
+| `niffler-currency` | Курси валют, gRPC (без web-стартера: HTTP-порт 8091 є в конфігу, але не відкривається) | 8092 (gRPC) |
 | `niffler-grpc-common` | `.proto` + згенеровані stubs (використовують сервіси та тести) | — |
 | `niffler-e-2-e-tests` | Автотести (тільки `src/test`) | — |
 | `niffler-ng-client` / `niffler-ng-gql-client` | Фронт REST / GraphQL (npm, не входять у Gradle) | 3000 |
@@ -30,6 +30,21 @@ Hibernate 7 + Atomikos (XA), p6spy, Wiremock, Lombok.
 Allure 5050, Allure UI 5252. Frontend у докері — порт 80 (`frontend.niffler.dc`).
 
 ## Запуск
+
+### Локально одною командою (`run-local.sh`)
+```bash
+bash run-local.sh            # docker: postgres/zookeeper/kafka → bootJar → auth → currency/userdata/spend/gateway → фронт (npm run dev)
+bash run-local.sh gql        # те саме з niffler-ng-gql-client
+bash run-local.sh status     # UP/DOWN сервісів і контейнерів
+bash run-local.sh stop       # зупинити сервіси й фронт, запущені скриптом (stop-all — ще й контейнери)
+SKIP_BUILD=true bash run-local.sh   # без перезбірки; SKIP_FRONT=true — без фронта
+```
+- Не видаляє чужі контейнери (на відміну від `localenv.sh`): стартує наявні `niffler-all`/`zookeeper`/`kafka` або створює їх.
+- Сервіси — `java -jar` найсвіжішого jar з `build/libs` з `--spring.profiles.active=local`; логи `.local-run/logs/`, PID-и
+  `.local-run/pids/` (обидва в `.gitignore`, як і `logs/`, куди пишуть самі сервіси).
+- Готовність — по TCP-порту (IPv4 і IPv6: vite на macOS слухає лише `::1`); currency перевіряється по gRPC 8092.
+- Без `GOOGLE_APPLICATION_CREDENTIALS` userdata стартує з `--firebase.enabled=false --firebase.path=` (`NoopMessagingService`).
+- При падінні сервісу виводить хвіст його логу й зупиняється (фронт тоді не стартує). Перевірено на macOS користувачем.
 
 ### Локально (IDE)
 ```bash
@@ -72,6 +87,10 @@ Env-змінні: `ALLURE_DOCKER_API`, `HEAD_COMMIT_MESSAGE`, `BUILD_URL`, `EXEC
 
 ## Підводні камені (gotchas)
 
+- `niffler-userdata` у профілі `local` має `firebase.enabled: true` і `path: ${GOOGLE_APPLICATION_CREDENTIALS}` —
+  без цієї env-змінної падає з `Could not resolve placeholder 'GOOGLE_APPLICATION_CREDENTIALS'`
+  (`PropertiesLogger` резолвить усі властивості). Обхід: `--firebase.enabled=false --firebase.path=`.
+- `niffler-currency` не відкриває HTTP-порт 8091 (немає web-стартера) — перевіряти треба gRPC 8092.
 - **Компіляція тестів потребує запущеного gateway.** `test` залежить від `generateNifflerApolloSources` →
   `downloadNifflerApolloSchemaFromIntrospection` з `http://localhost:8090/graphql` (у docker — `gateway.niffler.dc`).
   Без gateway тести не зберуться. Також xjc генерує SOAP-класи з `userdata.wsdl` (див. `userdataWsdlUrl`).

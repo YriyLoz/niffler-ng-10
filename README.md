@@ -172,6 +172,36 @@ OpenJDK 64-Bit Server VM Temurin-21.0.1+12 (build 21.0.1+12-LTS, mixed mode)
 [Инструкция](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm).
 Рекомендованная версия Node.js - 22.6.0
 
+# Запуск Niffler локально одной командой (run-local.sh)
+
+Скрипт `run-local.sh` в корне проекта поднимает все локально с профилем `local`:
+
+1. Postgres (`niffler-all`), Zookeeper и Kafka в Docker. Существующие контейнеры стартуют повторно, отсутствующие создаются.
+   В отличие от `localenv.sh`, другие контейнеры **не останавливаются и не удаляются**.
+2. Собирает `bootJar` для auth, currency, userdata, spend, gateway (без тестов).
+3. Запускает `niffler-auth` (9000), ждет его, затем параллельно currency (gRPC 8092), userdata (8089), spend (8093), gateway (8090).
+4. Запускает фронтенд через `npm run dev` на http://localhost:3000/ (при отсутствии `node_modules` сначала `npm i`).
+
+Нужны: запущенный Docker, Java 21, Node.js.
+
+```posh
+bash run-local.sh            # все + REST-фронтенд (niffler-ng-client)
+bash run-local.sh gql        # все + GraphQL-фронтенд (niffler-ng-gql-client)
+bash run-local.sh status     # состояние сервисов и контейнеров
+bash run-local.sh stop       # остановить сервисы и фронтенд, запущенные скриптом
+bash run-local.sh stop-all   # то же + остановить Postgres/Zookeeper/Kafka
+```
+
+Переменные окружения: `SKIP_BUILD=true` — не пересобирать jar-ы, `SKIP_FRONT=true` — не запускать фронтенд.
+Логи: `.local-run/logs/<service>.log`. Если сервис падает или не открывает порт, скрипт показывает хвост его лога и останавливается.
+
+Особенности:
+- `niffler-currency` не имеет HTTP-сервера, готовность проверяется по gRPC-порту 8092.
+- Если не задана `GOOGLE_APPLICATION_CREDENTIALS` (путь к ключу Firebase), `niffler-userdata` запускается
+  с `--firebase.enabled=false --firebase.path=` (push-уведомления отключены), иначе он падает на старте.
+- Используется самый свежий jar из `build/libs` (после смены версии там могут оставаться старые).
+- Если порт занят чужим процессом, освободить порты можно через `bash ports.sh`.
+
 # Запуск Niffler локальное в IDE:
 
 #### 1. Выбрать какой фронтенд предполагается запускать - REST или GraphQL, и перейти в соответсвующий каталог
