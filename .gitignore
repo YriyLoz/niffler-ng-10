@@ -45,3 +45,5 @@ out/
 
 ## Screenshots ###
 /niffler-e-2-e-tests/.screen-output
+### Local run (run-local.sh) ###
+/.local-run/
