@@ -24,8 +24,9 @@ PID_DIR="$RUN_DIR/pids"
 PROFILE="local"
 
 # сервіс:порт (auth стартує першим, інші - після нього)
+# niffler-currency не має HTTP-сервера, тому чекаємо його gRPC-порт 8092
 AUTH_SERVICE="niffler-auth:9000"
-OTHER_SERVICES=("niffler-currency:8091" "niffler-userdata:8089" "niffler-spend:8093" "niffler-gateway:8090")
+OTHER_SERVICES=("niffler-currency:8092" "niffler-userdata:8089" "niffler-spend:8093" "niffler-gateway:8090")
 FRONT_PORT=3000
 
 PG_CONTAINER="niffler-all"
@@ -148,7 +149,10 @@ build_services() {
 
 find_jar() {
   local service=$1
-  find "$ROOT_DIR/$service/build/libs" -maxdepth 1 -name '*.jar' ! -name '*-plain.jar' 2>/dev/null | head -n 1
+  # беремо найсвіжіший jar: після зміни версії в build/libs можуть лишатися старі
+  local libs="$ROOT_DIR/$service/build/libs"
+  [ -d "$libs" ] || return 0
+  (cd "$libs" && ls -t -- *.jar 2>/dev/null | grep -v -- '-plain\.jar$' | head -n 1 | sed "s|^|$libs/|")
 }
 
 start_service() {
@@ -172,8 +176,18 @@ start_service() {
     exit 1
   fi
 
+  local -a extra_args=()
+  if [ "$service" = "niffler-userdata" ]; then
+    # у профілі local firebase потребує файл ключа з GOOGLE_APPLICATION_CREDENTIALS;
+    # якщо його немає - вимикаємо firebase (працюватиме NoopMessagingService)
+    if [ -z "${GOOGLE_APPLICATION_CREDENTIALS:-}" ] || [ ! -f "${GOOGLE_APPLICATION_CREDENTIALS}" ]; then
+      echo "  GOOGLE_APPLICATION_CREDENTIALS не задано - запускаю $service з firebase.enabled=false" >&2
+      extra_args+=("--firebase.enabled=false" "--firebase.path=")
+    fi
+  fi
+
   echo "  Стартую $service на порту $port" >&2
-  nohup java -Duser.timezone=UTC -jar "$jar" --spring.profiles.active="$PROFILE" \
+  nohup java -Duser.timezone=UTC -jar "$jar" --spring.profiles.active="$PROFILE" ${extra_args[@]+"${extra_args[@]}"} \
     >"$LOG_DIR/$service.log" 2>&1 &
   local pid=$!
   echo "$pid" >"$pid_file"
