@@ -45,3 +45,4 @@ out/
 
 ### Local run (run-local.sh) ###
 /.local-run/
+/logs/
