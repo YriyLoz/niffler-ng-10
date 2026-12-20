@@ -35,8 +35,24 @@ KAFKA_CONTAINER="kafka"
 log() { echo -e "\033[1;34m### $* ###\033[0m"; }
 err() { echo -e "\033[1;31m!!! $* !!!\033[0m" >&2; }
 
+# перевіряємо і IPv4, і IPv6: на macOS vite з host=localhost слухає лише ::1
 port_open() {
-  (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null && exec 3>&- 3<&-
+  local host
+  for host in 127.0.0.1 ::1; do
+    if (exec 3<>"/dev/tcp/$host/$1") 2>/dev/null; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+show_log_tail() {
+  local file="$LOG_DIR/$1.log"
+  if [ -f "$file" ]; then
+    echo "----- останні рядки $file -----" >&2
+    tail -n 30 "$file" >&2
+    echo "-------------------------------" >&2
+  fi
 }
 
 wait_for_port() {
@@ -45,10 +61,12 @@ wait_for_port() {
   until port_open "$port"; do
     if [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then
       err "$name впав під час старту. Дивись лог: $LOG_DIR/$name.log"
+      show_log_tail "$name"
       return 1
     fi
     if [ "$elapsed" -ge "$timeout" ]; then
       err "$name не відкрив порт $port за ${timeout}с. Дивись лог: $LOG_DIR/$name.log"
+      show_log_tail "$name"
       return 1
     fi
     sleep 2
@@ -225,6 +243,16 @@ start_all() {
 EOF
 }
 
+kill_tree() {
+  local pid=$1 child
+  if command -v pgrep >/dev/null 2>&1; then
+    for child in $(pgrep -P "$pid" 2>/dev/null); do
+      kill_tree "$child"
+    done
+  fi
+  kill -TERM "$pid" 2>/dev/null || true
+}
+
 stop_pid_file() {
   local pid_file=$1
   local name pid
@@ -232,9 +260,8 @@ stop_pid_file() {
   pid=$(cat "$pid_file")
   if kill -0 "$pid" 2>/dev/null; then
     echo "  Зупиняю $name (PID $pid)"
-    # зупиняємо процес разом із дочірніми (npm -> vite)
-    pkill -TERM -P "$pid" 2>/dev/null || true
-    kill -TERM "$pid" 2>/dev/null || true
+    # зупиняємо процес разом з усіма нащадками (npm -> sh -> node vite)
+    kill_tree "$pid"
   fi
   rm -f "$pid_file"
 }
