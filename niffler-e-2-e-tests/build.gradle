@@ -173,9 +173,12 @@ tasks.named { it == "generateNifflerApolloSources" }.configureEach {
 
 test {
     dependsOn("generateNifflerApolloSources")
-    options {
-        systemProperties(System.getProperties())
-    }
+    // Pass only user-defined properties: JVM-internal ones (java.home, sun.boot.library.path, ...)
+    // belong to the JDK running Gradle and break the toolchain JDK that runs the tests
+    def jvmPrefixes = ['java.', 'jdk.', 'sun.', 'os.', 'file.', 'path.', 'line.', 'user.', 'awt.', 'native.', 'stdout.', 'stderr.', 'org.gradle.', 'idea.']
+    systemProperties(System.getProperties().findAll { k, v ->
+        !jvmPrefixes.any { k.toString().startsWith(it) }
+    })
     testLogging.showStandardStreams = true
     testLogging.exceptionFormat = 'full'
     useJUnitPlatform()
