@@ -54,13 +54,13 @@ public class RegisterPage extends BasePage<RegisterPage> {
 
   @Step("Submit registration form")
   @Nonnull
-  public LoginPage successSubmit() {
+  public LoginPage submitRegistration() {
     submitButton.click();
     proceedLoginButton.click();
     return new LoginPage();
   }
 
-  @Step("Submit registration form")
+  @Step("Submit registration form with invalid data")
   @Nonnull
   public RegisterPage errorSubmit() {
     submitButton.click();
@@ -76,8 +76,9 @@ public class RegisterPage extends BasePage<RegisterPage> {
     return this;
   }
 
+  @Step("Check error on page: {errorMessage}")
   @Nonnull
-  public RegisterPage checkAlertMessage(String errorMessage) {
+  public RegisterPage checkError(String errorMessage) {
     errorContainer.shouldHave(text(errorMessage));
     return this;
   }

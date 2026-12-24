@@ -20,7 +20,7 @@ public class RegistrationTest {
     Selenide.open(LoginPage.URL, LoginPage.class)
         .doRegister()
         .fillRegisterPage(newUsername, password, password)
-        .successSubmit()
+        .submitRegistration()
         .fillLoginPage(newUsername, password)
         .submit(new MainPage())
         .checkThatPageLoaded();
@@ -31,11 +31,12 @@ public class RegistrationTest {
   void shouldNotRegisterUserWithExistingUsername(UserJson existingUser) {
     String password = "12345";
 
-    LoginPage loginPage = Selenide.open(LoginPage.URL, LoginPage.class);
-    loginPage.doRegister()
+    Selenide.open(LoginPage.URL, LoginPage.class)
+        .doRegister()
         .fillRegisterPage(existingUser.username(), password, password)
-        .errorSubmit();
-    loginPage.checkError("Username `" + existingUser.username() + "` already exists");
+        .errorSubmit()
+        .checkError("Username `" + existingUser.username() + "` already exists")
+        .checkThatPageLoaded();
   }
 
   @Test
@@ -43,10 +44,11 @@ public class RegistrationTest {
     String newUsername = randomUsername();
     String password = "12345";
 
-    LoginPage loginPage = Selenide.open(LoginPage.URL, LoginPage.class);
-    loginPage.doRegister()
+    Selenide.open(LoginPage.URL, LoginPage.class)
+        .doRegister()
         .fillRegisterPage(newUsername, password, "bad password submit")
-        .errorSubmit();
-    loginPage.checkError("Passwords should be equal");
+        .errorSubmit()
+        .checkError("Passwords should be equal")
+        .checkThatPageLoaded();
   }
 }
