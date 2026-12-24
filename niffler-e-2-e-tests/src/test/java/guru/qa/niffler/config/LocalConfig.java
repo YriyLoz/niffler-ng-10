@@ -7,7 +7,10 @@ package guru.qa.niffler.config;
   public String frontUrl() {
    return "http://localhost:3000/";
   }
-
+  @Override
+  public String registrationUrl() {
+   return "http://localhost:9000/register";
+  }
   @Override
   public String spendJdbcUrl() {
    return "jdbc:postgresql://localhost:5432/niffler-spend";
