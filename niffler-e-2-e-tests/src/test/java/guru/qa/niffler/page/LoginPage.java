@@ -5,6 +5,7 @@ import io.qameta.allure.Step;
 import org.openqa.selenium.By;
 
 import static com.codeborne.selenide.Condition.text;
+import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selenide.$;
 
 public class LoginPage {
@@ -28,7 +29,11 @@ public class LoginPage {
         submitBtn.click();
         return this;
     }
-
+    @Step("Check that Login page is loaded")
+    public LoginPage checkThatPageLoaded() {
+        mainElement.shouldBe(visible);
+        return this;
+    }
     @Step
     public LoginPage assertErrorMessage(String errorMessage) {
        mainElement.find(By.className("form__error")).shouldHave(text(errorMessage));
