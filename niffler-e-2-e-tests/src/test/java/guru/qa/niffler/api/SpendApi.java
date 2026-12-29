@@ -19,7 +19,7 @@ public interface SpendApi {
     Call<SpendJson> getSpendById(@Path("id") String id, @Query("username") String username);
 
     @GET("internal/spends/all")
-    Call<SpendJson> getAllSpend(@Query("username") String username,
+    Call<List<SpendJson>> getAllSpend(@Query("username") String username,
                                 @Query("filterCurrency") CurrencyValues filterCurrency,
                                 @Query("from") String from,
                                 @Query("to") String to);;
