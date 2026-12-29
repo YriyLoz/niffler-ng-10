@@ -22,7 +22,7 @@ public interface SpendApi {
     Call<List<SpendJson>> getAllSpend(@Query("username") String username,
                                 @Query("filterCurrency") CurrencyValues filterCurrency,
                                 @Query("from") String from,
-                                @Query("to") String to);;
+                                @Query("to") String to);
 
     @DELETE("internal/spends/remove")
     Call<Void> removeSpends(@Query("username") String username,
@@ -35,6 +35,6 @@ public interface SpendApi {
     Call<CategoryJson> updateCategory(@Body CategoryJson category);
 
     @GET("internal/categories/all")
-    Call<List<CategoryJson>>getAllCategorise(@Query("username") String username,
+    Call<List<CategoryJson>>getAllCategories(@Query("username") String username,
                                         @Query("excludeArchived") Boolean excludeArchived);
 }
