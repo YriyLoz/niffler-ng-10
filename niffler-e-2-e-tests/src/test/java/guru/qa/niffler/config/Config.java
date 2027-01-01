@@ -9,4 +9,5 @@ public interface Config {
   String frontUrl();
   String registrationUrl();
   String spendJdbcUrl();
+  String spendApiUrl();
 }
