@@ -7,9 +7,18 @@ import java.util.Optional;
 
 public interface SpendClient {
 
-  SpendJson createSpend(SpendJson spend);
+    SpendJson createSpend(SpendJson spend);
 
-  CategoryJson createCategory(CategoryJson category);
+    SpendJson editSpend(SpendJson spendJson);
 
-  Optional<CategoryJson> findCategoryByNameAndUsername(String categoryName, String username);
+    SpendJson getSpend(String id, String userName);
+
+    void removeSpends(String username, String... spendIds);
+
+    CategoryJson updateCategory(CategoryJson categoryJson);
+
+    CategoryJson createCategory(CategoryJson category);
+
+    Optional<CategoryJson> findCategoryByNameAndUsername(String categoryName, String username);
+
 }
